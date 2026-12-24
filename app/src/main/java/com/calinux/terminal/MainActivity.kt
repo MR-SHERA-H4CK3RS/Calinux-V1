@@ -52,9 +52,11 @@ class MainActivity : Activity() {
         }
 
         buildTerminal()
+
         printLine("Calinux Terminal v1.3")
-        printLine("Python 3.10 runtime loaded.")
+        printLine("Python runtime initialized.")
         printLine("Type 'help' to see commands.")
+
         updatePrompt()
     }
 
@@ -99,7 +101,7 @@ class MainActivity : Activity() {
         input = EditText(this).apply {
             setTextColor(Color.WHITE)
             setHintTextColor(Color.GRAY)
-            setHint("Enter command...")
+            hint = "Enter command..."
             textSize = 14f
             typeface = Typeface.MONOSPACE
             setSingleLine(true)
@@ -114,13 +116,16 @@ class MainActivity : Activity() {
         val runButton = Button(this).apply {
             text = "RUN"
             setTextColor(green)
-            setOnClickListener { runCommand() }
+            setOnClickListener {
+                runCommand()
+            }
         }
 
         commandRow.addView(
             input,
             LinearLayout.LayoutParams(0, 52, 1f)
         )
+
         commandRow.addView(runButton)
 
         input.setOnEditorActionListener { _, _, _ ->
@@ -135,6 +140,7 @@ class MainActivity : Activity() {
                         if (history.isNotEmpty()) {
                             historyIndex =
                                 (historyIndex - 1).coerceAtLeast(0)
+
                             input.setText(history[historyIndex])
                             input.setSelection(input.text.length)
                         }
@@ -154,10 +160,13 @@ class MainActivity : Activity() {
 
                     else -> false
                 }
-            } else false
+            } else {
+                false
+            }
         }
 
         root.addView(header)
+
         root.addView(
             scroll,
             LinearLayout.LayoutParams(
@@ -166,6 +175,7 @@ class MainActivity : Activity() {
                 1f
             )
         )
+
         root.addView(prompt)
         root.addView(commandRow)
 
@@ -175,22 +185,37 @@ class MainActivity : Activity() {
     private fun printLine(text: String) {
         output.append(text)
         output.append("\n")
-        scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
+
+        scroll.post {
+            scroll.fullScroll(ScrollView.FOCUS_DOWN)
+        }
     }
 
     private fun updatePrompt() {
         val relative = currentDir.relativeTo(home).path
-        val shown = if (relative.isEmpty()) "~" else "~/$relative"
-        prompt.text = "calinux:$shown$ "
+
+        val shown = if (relative.isEmpty()) {
+            "~"
+        } else {
+            "~/$relative"
+        }
+
+        prompt.text = "calinux:$shown\$ "
     }
 
     private fun safeFile(path: String): File? {
         return try {
             val file = File(currentDir, path).canonicalFile
             val base = home.canonicalFile
-            if (file.path == base.path ||
+
+            if (
+                file.path == base.path ||
                 file.path.startsWith(base.path + File.separator)
-            ) file else null
+            ) {
+                file
+            } else {
+                null
+            }
         } catch (_: Exception) {
             null
         }
@@ -199,6 +224,7 @@ class MainActivity : Activity() {
     private fun tokenize(text: String): List<String> {
         val result = mutableListOf<String>()
         val current = StringBuilder()
+
         var quote: Char? = null
         var escaped = false
 
@@ -210,9 +236,15 @@ class MainActivity : Activity() {
                 escaped = true
             } else if (quote != null && char == quote) {
                 quote = null
-            } else if (quote == null && (char == '"' || char == '\'')) {
+            } else if (
+                quote == null &&
+                (char == '"' || char == '\'')
+            ) {
                 quote = char
-            } else if (quote == null && char.isWhitespace()) {
+            } else if (
+                quote == null &&
+                char.isWhitespace()
+            ) {
                 if (current.isNotEmpty()) {
                     result.add(current.toString())
                     current.clear()
@@ -222,7 +254,10 @@ class MainActivity : Activity() {
             }
         }
 
-        if (current.isNotEmpty()) result.add(current.toString())
+        if (current.isNotEmpty()) {
+            result.add(current.toString())
+        }
+
         return result
     }
 
@@ -233,6 +268,7 @@ class MainActivity : Activity() {
         if (command.isEmpty()) return
 
         printLine("${prompt.text}$command")
+
         history.add(command)
         historyIndex = history.size
 
@@ -247,6 +283,7 @@ class MainActivity : Activity() {
 
     private fun execute(raw: String) {
         val args = tokenize(raw)
+
         if (args.isEmpty()) return
 
         val cmd = args[0]
@@ -257,64 +294,82 @@ class MainActivity : Activity() {
             "help" -> {
                 printLine(
                     """
-Commands:
- help       - Show commands
- clear      - Clear terminal
- pwd        - Current directory
- ls         - List files
- cd         - Change directory
- mkdir      - Create directory
- touch      - Create file
- cat        - Read file
- nano       - Edit file
- echo       - Print text
- date       - Show date and time
- uname      - Show system information
- whoami     - Show current user
- tree       - Directory tree
- find       - Find files
- history    - Command history
- rm         - Delete a file
- rmdir      - Remove empty directory
- cp         - Copy a file
- mv         - Move or rename a file
- python     - Run Python script
- bash       - Run shell script
+CALINUX COMMANDS
+
+help       Show commands
+clear      Clear terminal
+pwd        Current directory
+ls         List files
+cd         Change directory
+mkdir      Create directory
+touch      Create file
+cat        Read file
+nano       Edit file
+echo       Print or write text
+date       Show date
+uname      System information
+whoami     Current user
+tree       Directory tree
+find       Find files
+history    Command history
+rm         Delete file
+rmdir      Remove empty directory
+cp         Copy file
+mv         Move or rename file
+python     Run Python script
+bash       Run shell script
                     """.trimIndent()
                 )
             }
 
-            "clear" -> output.text = ""
+            "clear" -> {
+                output.text = ""
+            }
 
-            "pwd" -> printLine(currentDir.absolutePath)
+            "pwd" -> {
+                printLine(currentDir.absolutePath)
+            }
 
-            "whoami" -> printLine("calinux")
+            "whoami" -> {
+                printLine("calinux")
+            }
 
-            "date" -> printLine(
-                SimpleDateFormat(
-                    "EEE MMM dd HH:mm:ss yyyy",
-                    Locale.getDefault()
-                ).format(Date())
-            )
+            "date" -> {
+                printLine(
+                    SimpleDateFormat(
+                        "EEE MMM dd HH:mm:ss yyyy",
+                        Locale.getDefault()
+                    ).format(Date())
+                )
+            }
 
-            "uname" -> printLine(
-                "Calinux userspace on Android (${android.os.Build.VERSION.RELEASE})"
-            )
+            "uname" -> {
+                printLine(
+                    "Calinux userspace on Android ${android.os.Build.VERSION.RELEASE}"
+                )
+            }
 
             "echo" -> {
-                val redirect = Regex("""^(.*)\s+>\s+(.+)$""").find(rest)
+                val redirect = Regex(
+                    """^(.*)\s+>\s+(.+)$"""
+                ).find(rest)
+
                 if (redirect != null) {
                     val text = redirect.groupValues[1]
-                    val target = safeFile(redirect.groupValues[2])
+                    val target = safeFile(
+                        redirect.groupValues[2].trim()
+                    )
+
                     if (target == null) {
                         printLine("Permission denied.")
                     } else {
-                        target.parentFile?.let {
-                            if (!it.exists()) {
-                                printLine("Parent directory does not exist.")
-                                return
-                            }
+                        if (
+                            target.parentFile?.exists() == false
+                        ) {
+                            printLine("Parent directory does not exist.")
+                            return
                         }
+
                         target.writeText(text)
                         printLine("Written to ${target.name}")
                     }
@@ -325,15 +380,21 @@ Commands:
 
             "ls" -> {
                 val dir = safeFile(args.getOrNull(1) ?: ".")
+
                 if (dir == null || !dir.isDirectory) {
                     printLine("Directory not found.")
                 } else {
-                    val files = dir.listFiles()?.sortedBy { it.name.lowercase() }
+                    val files = dir.listFiles()
+                        ?.sortedBy { it.name.lowercase() }
+
                     if (files.isNullOrEmpty()) {
                         printLine("(empty)")
                     } else {
                         files.forEach {
-                            printLine(it.name + if (it.isDirectory) "/" else "")
+                            val suffix =
+                                if (it.isDirectory) "/" else ""
+
+                            printLine(it.name + suffix)
                         }
                     }
                 }
@@ -341,8 +402,12 @@ Commands:
 
             "cd" -> {
                 val destination = args.getOrNull(1) ?: "~"
-                val target = if (destination == "~") home
-                    else safeFile(destination)
+
+                val target = if (destination == "~") {
+                    home
+                } else {
+                    safeFile(destination)
+                }
 
                 if (target != null && target.isDirectory) {
                     currentDir = target
@@ -353,40 +418,47 @@ Commands:
 
             "mkdir" -> {
                 val target = safeFile(args.getOrNull(1) ?: "")
+
                 if (target == null) {
                     printLine("Invalid path.")
                 } else if (target.exists()) {
                     printLine("Already exists.")
                 } else {
                     printLine(
-                        if (target.mkdirs()) "Directory created."
-                        else "Could not create directory."
+                        if (target.mkdirs()) {
+                            "Directory created."
+                        } else {
+                            "Could not create directory."
+                        }
                     )
                 }
             }
 
             "touch" -> {
                 val target = safeFile(args.getOrNull(1) ?: "")
+
                 if (target == null) {
                     printLine("Invalid path.")
                 } else if (target.exists()) {
                     printLine("File already exists.")
+                } else if (
+                    target.parentFile?.exists() == false
+                ) {
+                    printLine("Parent directory does not exist.")
                 } else {
-                    target.parentFile?.let {
-                        if (!it.exists()) {
-                            printLine("Parent directory does not exist.")
-                            return
-                        }
-                    }
                     printLine(
-                        if (target.createNewFile()) "File created."
-                        else "Could not create file."
+                        if (target.createNewFile()) {
+                            "File created."
+                        } else {
+                            "Could not create file."
+                        }
                     )
                 }
             }
 
             "cat" -> {
                 val target = safeFile(args.getOrNull(1) ?: "")
+
                 if (target == null || !target.isFile) {
                     printLine("File not found.")
                 } else {
@@ -396,10 +468,12 @@ Commands:
 
             "nano" -> {
                 val name = args.getOrNull(1)
+
                 if (name == null) {
                     printLine("Usage: nano filename")
                 } else {
                     val target = safeFile(name)
+
                     if (target == null || target.isDirectory) {
                         printLine("Invalid file path.")
                     } else {
@@ -410,28 +484,40 @@ Commands:
 
             "rm" -> {
                 val target = safeFile(args.getOrNull(1) ?: "")
+
                 if (target == null || !target.isFile) {
                     printLine("File not found. rm only deletes files.")
                 } else {
                     printLine(
-                        if (target.delete()) "File deleted."
-                        else "Could not delete file."
+                        if (target.delete()) {
+                            "File deleted."
+                        } else {
+                            "Could not delete file."
+                        }
                     )
                 }
             }
 
             "rmdir" -> {
                 val target = safeFile(args.getOrNull(1) ?: "")
-                if (target == null || !target.isDirectory ||
+
+                if (
+                    target == null ||
+                    !target.isDirectory ||
                     target == home
                 ) {
                     printLine("Invalid directory.")
-                } else if (target.listFiles()?.isNotEmpty() == true) {
+                } else if (
+                    target.listFiles()?.isNotEmpty() == true
+                ) {
                     printLine("Directory is not empty.")
                 } else {
                     printLine(
-                        if (target.delete()) "Directory removed."
-                        else "Could not remove directory."
+                        if (target.delete()) {
+                            "Directory removed."
+                        } else {
+                            "Could not remove directory."
+                        }
                     )
                 }
             }
@@ -440,38 +526,51 @@ Commands:
                 val source = safeFile(args.getOrNull(1) ?: "")
                 val destination = safeFile(args.getOrNull(2) ?: "")
 
-                if (source == null || destination == null ||
-                    !source.exists()
+                if (
+                    source == null ||
+                    destination == null ||
+                    !source.exists() ||
+                    source == home
                 ) {
                     printLine("Usage: $cmd source destination")
                 } else {
                     val finalDestination =
-                        if (destination.isDirectory)
+                        if (destination.isDirectory) {
                             File(destination, source.name)
-                        else destination
-
-                    if (finalDestination == source ||
-                        finalDestination.exists()
-                    ) {
-                        printLine("Destination already exists or is invalid.")
-                    } else if (source.isDirectory && cmd == "cp") {
-                        printLine("Directory copying is not supported yet.")
-                    } else {
-                        finalDestination.parentFile?.let {
-                            if (!it.exists()) {
-                                printLine("Destination parent does not exist.")
-                                return
-                            }
+                        } else {
+                            destination
                         }
 
+                    if (
+                        finalDestination == source ||
+                        finalDestination.exists()
+                    ) {
+                        printLine(
+                            "Destination already exists or is invalid."
+                        )
+                    } else if (
+                        source.isDirectory && cmd == "cp"
+                    ) {
+                        printLine(
+                            "Directory copying is not supported yet."
+                        )
+                    } else if (
+                        finalDestination.parentFile?.exists() == false
+                    ) {
+                        printLine("Destination parent does not exist.")
+                    } else {
                         if (cmd == "cp") {
                             source.copyTo(finalDestination)
                             printLine("File copied.")
                         } else {
                             printLine(
-                                if (source.renameTo(finalDestination))
+                                if (
+                                    source.renameTo(finalDestination)
+                                ) {
                                     "Moved successfully."
-                                else "Move failed."
+                                } else {
+                                    "Move failed."
+                                }
                             )
                         }
                     }
@@ -479,7 +578,10 @@ Commands:
             }
 
             "history" -> {
-                if (history.isEmpty()) printLine("No history.")
+                if (history.isEmpty()) {
+                    printLine("No history.")
+                }
+
                 history.forEachIndexed { index, item ->
                     printLine("${index + 1}  $item")
                 }
@@ -501,7 +603,9 @@ Commands:
                         count++
                     }
 
-                if (count == 0) printLine("No matches.")
+                if (count == 0) {
+                    printLine("No matches.")
+                }
             }
 
             "tree" -> {
@@ -509,26 +613,37 @@ Commands:
                 showTree(home, "", 0, intArrayOf(0))
             }
 
-            "python" -> runPython(args.getOrNull(1))
+            "python" -> {
+                runPython(args.getOrNull(1))
+            }
 
-            "bash" -> runShell(args.getOrNull(1))
+            "bash" -> {
+                runShell(args.getOrNull(1))
+            }
 
-            else -> printLine("Command not found: $cmd")
+            else -> {
+                printLine("Command not found: $cmd")
+            }
         }
     }
 
     private fun openEditor(file: File) {
         val editor = EditText(this).apply {
-            setText(if (file.exists()) file.readText() else "")
+            setText(
+                if (file.exists()) file.readText() else ""
+            )
+
             setTextColor(Color.WHITE)
             setHintTextColor(Color.GRAY)
-            setHint("Write your code here...")
+            hint = "Write your code here..."
             textSize = 14f
             typeface = Typeface.MONOSPACE
             gravity = Gravity.TOP or Gravity.START
+
             inputType = InputType.TYPE_CLASS_TEXT or
                 InputType.TYPE_TEXT_FLAG_MULTI_LINE or
                 InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+
             minLines = 12
             setPadding(16, 16, 16, 16)
             setBackgroundColor(Color.rgb(15, 25, 19))
@@ -542,10 +657,15 @@ Commands:
             .create()
 
         dialog.setOnShowListener {
+            dialog.window?.setSoftInputMode(
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            )
+
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener {
                     try {
                         file.writeText(editor.text.toString())
+
                         printLine("Saved: ${file.name}")
                         dialog.dismiss()
                     } catch (e: Exception) {
@@ -556,69 +676,4 @@ Commands:
                         ).show()
                     }
                 }
-        }
-
-        dialog.window?.setSoftInputMode(
-            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-        )
-        dialog.show()
-    }
-
-    private fun runPython(name: String?) {
-        if (name == null) {
-            printLine("Usage: python filename.py")
-            return
-        }
-
-        val file = safeFile(name)
-        if (file == null || !file.isFile ||
-            !file.name.endsWith(".py")
-        ) {
-            printLine("Python file not found. Use a .py file.")
-            return
-        }
-
-        try {
-            val runner = Python.getInstance()
-                .getModule("calinux_runner")
-            val result = runner.callAttr(
-                "run_script",
-                file.absolutePath
-            )
-            printLine(result.toString())
-        } catch (e: Exception) {
-            printLine("Python error: ${e.message}")
-        }
-    }
-
-    private fun runShell(name: String?) {
-        if (name == null) {
-            printLine("Usage: bash filename.sh")
-            return
-        }
-
-        val file = safeFile(name)
-        if (file == null || !file.isFile ||
-            !file.name.endsWith(".sh")
-        ) {
-            printLine("Shell script not found. Use a .sh file.")
-            return
-        }
-
-        try {
-            val process = ProcessBuilder(
-                "/system/bin/sh",
-                file.absolutePath
-            )
-                .directory(currentDir)
-                .redirectErrorStream(true)
-                .start()
-
-            val result = process.inputStream.bufferedReader().use {
-                it.readText()
-            }
-
-            val exitCode = process.waitFor()
-
-            if (result.isNotBlank()) printLine(result.trimEnd())
-            printLine("Process exited with 
+    
