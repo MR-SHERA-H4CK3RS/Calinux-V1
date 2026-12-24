@@ -14,7 +14,7 @@ class MainActivity : Activity() {
     private lateinit var input: EditText
 
     private val green = Color.rgb(0, 255, 100)
-    private val background = Color.rgb(10, 14, 12)
+    private val bgColor = Color.rgb(10, 14, 12)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
