@@ -1,3 +1,4 @@
+
 package com.calinux.terminal
 
 import android.app.Activity
@@ -19,13 +20,13 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        window.statusBarColor = background
-        window.navigationBarColor = background
+        window.statusBarColor = bgColor
+        window.navigationBarColor = bgColor
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(16, 20, 16, 16)
-            setBackgroundColor(background)
+            setBackgroundColor(bgColor)
         }
 
         val header = TextView(this).apply {
@@ -33,6 +34,12 @@ class MainActivity : Activity() {
             textSize = 27f
             setTextColor(green)
             typeface = Typeface.DEFAULT_BOLD
+        }
+
+        val subtitle = TextView(this).apply {
+            text = "Your Android Linux Environment"
+            textSize = 12f
+            setTextColor(Color.LTGRAY)
         }
 
         output = TextView(this).apply {
@@ -48,6 +55,7 @@ Engine: Initializing...
 
 Type 'help' to get started.
             """.trimIndent()
+
             textSize = 14f
             setTextColor(green)
             typeface = Typeface.MONOSPACE
@@ -72,6 +80,7 @@ Type 'help' to get started.
             text = "RUN"
             setTextColor(Color.BLACK)
             setBackgroundColor(green)
+
             setOnClickListener {
                 runCommand()
             }
@@ -81,21 +90,28 @@ Type 'help' to get started.
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
 
-            addView(input, LinearLayout.LayoutParams(
-                0, 55, 1f
-            ))
+            addView(
+                input,
+                LinearLayout.LayoutParams(0, 55, 1f)
+            )
 
-            addView(execute, LinearLayout.LayoutParams(
-                75, 55
-            ))
+            addView(
+                execute,
+                LinearLayout.LayoutParams(75, 55)
+            )
         }
 
         root.addView(header)
+        root.addView(subtitle)
 
-        root.addView(scroll, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            0, 1f
-        ))
+        root.addView(
+            scroll,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+        )
 
         root.addView(commandBar)
 
@@ -110,17 +126,23 @@ Type 'help' to get started.
         output.append("\n$ $command\n")
 
         when (command) {
-            "help" -> output.append(
-                "Available commands:\nhelp\nclear\nwhoami\n"
-            )
+            "help" -> {
+                output.append(
+                    "Available commands:\nhelp\nclear\nwhoami\n"
+                )
+            }
 
-            "clear" -> output.text = ""
+            "clear" -> {
+                output.text = ""
+            }
 
-            "whoami" -> output.append("calinux\n")
+            "whoami" -> {
+                output.append("calinux\n")
+            }
 
-            else -> output.append(
-                "Command not found: $command\n"
-            )
+            else -> {
+                output.append("Command not found: $command\n")
+            }
         }
 
         input.text.clear()
