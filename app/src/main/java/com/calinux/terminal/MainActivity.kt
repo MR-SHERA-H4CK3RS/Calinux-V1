@@ -27,6 +27,7 @@ class MainActivity : Activity() {
 
     private lateinit var home: File
     private lateinit var currentDir: File
+    private lateinit var pkgManager: PkgManager
 
     private val history = mutableListOf<String>()
     private var historyIndex = 0
@@ -47,14 +48,19 @@ class MainActivity : Activity() {
         home.mkdirs()
         currentDir = home
 
+        pkgManager = PkgManager(home) { message ->
+            printLine(message)
+        }
+
         if (!Python.isStarted()) {
             Python.start(AndroidPlatform(this))
         }
 
         buildTerminal()
 
-        printLine("Calinux Terminal v1.3")
+        printLine("Calinux Terminal v1.4")
         printLine("Python runtime initialized.")
+        printLine("Package manager initialized.")
         printLine("Type help to see commands.")
 
         updatePrompt()
@@ -301,6 +307,12 @@ cp         Copy file
 mv         Move or rename file
 python     Run Python script
 bash       Run shell script
+
+PACKAGE MANAGER
+
+pkg update       Update package catalogue
+pkg search       Search packages
+pkg list         List available packages
                     """.trimIndent()
                 )
             }
@@ -343,6 +355,28 @@ bash       Run shell script
                     }
                 } else {
                     printLine(rest)
+                }
+            }
+
+            "pkg" -> {
+                when (args.getOrNull(1)) {
+                    "update" -> pkgManager.update()
+
+                    "search" -> {
+                        val query = args.getOrNull(2)
+
+                        if (query == null) {
+                            printLine("Usage: pkg search package_name")
+                        } else {
+                            pkgManager.search(query)
+                        }
+                    }
+
+                    "list" -> pkgManager.listAvailable()
+
+                    else -> {
+                        printLine("Usage: pkg {update|search|list}")
+                    }
                 }
             }
 
@@ -610,8 +644,11 @@ bash       Run shell script
 
         val file = safeFile(name)
 
-        if (file == null || !file.isFile ||
-            !file.name.endsWith(".py")) {
+        if (
+            file == null ||
+            !file.isFile ||
+            !file.name.endsWith(".py")
+        ) {
             printLine("Python file not found. Use a .py file.")
             return
         }
@@ -639,8 +676,11 @@ bash       Run shell script
 
         val file = safeFile(name)
 
-        if (file == null || !file.isFile ||
-            !file.name.endsWith(".sh")) {
+        if (
+            file == null ||
+            !file.isFile ||
+            !file.name.endsWith(".sh")
+        ) {
             printLine("Shell script not found. Use a .sh file.")
             return
         }
@@ -664,52 +704,51 @@ bash       Run shell script
                 printLine(result.trimEnd())
             }
 
-            printLine("Shell exit code: $exitCode"
-)
+            printLine("Shell exit code: $exitCode")
 
-} catch (error: Exception) {
-    printLine("Shell error: ${error.message}")
-}
-}
-
-private fun showTree(
-    directory: File,
-    prefix: String,
-    depth: Int,
-    count: IntArray
-) {
-    if (depth >= 6 || count[0] >= 300) return
-
-    val children = directory.listFiles()
-        ?.sortedBy { it.name.lowercase() }
-        ?: return
-
-    children.forEachIndexed { index, child ->
-        if (count[0] >= 300) return
-
-        val last = index == children.lastIndex
-        val suffix = if (child.isDirectory) "/" else ""
-
-        printLine(
-            prefix +
-                (if (last) "└── " else "├── ") +
-                child.name +
-                suffix
-        )
-
-        count[0]++
-
-        if (child.isDirectory) {
-            val nextPrefix =
-                prefix + if (last) "    " else "│   "
-
-            showTree(
-                child,
-                nextPrefix,
-                depth + 1,
-                count
-            )
+        } catch (error: Exception) {
+            printLine("Shell error: ${error.message}")
         }
     }
-}
+
+    private fun showTree(
+        directory: File,
+        prefix: String,
+        depth: Int,
+        count: IntArray
+    ) {
+        if (depth >= 6 || count[0] >= 300) return
+
+        val children = directory.listFiles()
+            ?.sortedBy { it.name.lowercase() }
+            ?: return
+
+        children.forEachIndexed { index, child ->
+            if (count[0] >= 300) return
+
+            val last = index == children.lastIndex
+            val suffix = if (child.isDirectory) "/" else ""
+
+            printLine(
+                prefix +
+                    (if (last) "└── " else "├── ") +
+                    child.name +
+                    suffix
+            )
+
+            count[0]++
+
+            if (child.isDirectory) {
+                val nextPrefix =
+                    prefix + if (last) "    " else "│   "
+
+                showTree(
+                    child,
+                    nextPrefix,
+                    depth + 1,
+                    count
+                )
+            }
+        }
+    }
 }
